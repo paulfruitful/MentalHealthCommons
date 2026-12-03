@@ -7,7 +7,7 @@ import {
 } from '../types/mentalHealth';
 import { hasCheckedInToday } from '../utils/gamification';
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 const REQUEST_TIMEOUT_MS = 12000;
 
@@ -81,7 +81,7 @@ async function callGemini(
 export async function testGeminiKey(apiKey: string): Promise<void> {
   await callGemini(apiKey, {
     contents: [{ role: 'user', parts: [{ text: 'Say "Mantee ready!" in two words.' }] }],
-    generationConfig: { maxOutputTokens: 20, temperature: 0.2 },
+    generationConfig: { maxOutputTokens: 20 },
   });
 }
 
@@ -101,7 +101,6 @@ export async function chatWithMantee(
     },
     contents: recent,
     generationConfig: {
-      temperature: 0.8,
       maxOutputTokens: 220,
     },
   });
@@ -182,7 +181,6 @@ export async function generateDynamicQuizQuestions(
     },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: {
-      temperature: 0.95,
       maxOutputTokens: 700,
       responseMimeType: 'application/json',
     },
@@ -213,7 +211,6 @@ export async function generateManteeReflection(
     },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: {
-      temperature: 0.85,
       maxOutputTokens: 90,
     },
   });
