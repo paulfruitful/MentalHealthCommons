@@ -1,16 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { ManteeTalkModal } from './src/components/ManteeTalkModal';
 import { SplashScreen } from './src/components/SplashScreen';
 import { FUN_QUIZZES } from './src/data/surveyData';
 import { LocalVault } from './src/native/LocalVault';
 import { SoundFX } from './src/native/SoundFX';
 import { GovernanceScreen } from './src/screens/GovernanceScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { ManteeChatScreen } from './src/screens/ManteeChatScreen';
 import { ProfileResultScreen } from './src/screens/ProfileResultScreen';
 import { QuizScreen } from './src/screens/QuizScreen';
 import { RewardsScreen } from './src/screens/RewardsScreen';
+import { generateManteeReflection } from './src/services/geminiAgent';
 import { COLORS } from './src/theme/colors';
 import {
   ConsentPreferences,
@@ -27,7 +28,7 @@ import {
 } from './src/utils/gamification';
 import { compileQuizProfile } from './src/utils/profileEngine';
 
-type Route = 'home' | 'quiz' | 'result' | 'rewards' | 'governance';
+type Route = 'home' | 'quiz' | 'result' | 'rewards' | 'governance' | 'mantee';
 
 const DEFAULT_CONSENT: ConsentPreferences = {
   storeLocally: true,
@@ -38,9 +39,9 @@ const DEFAULT_CONSENT: ConsentPreferences = {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
-  const [showManteeTalk, setShowManteeTalk] = useState(false);
   const [route, setRoute] = useState<Route>('home');
 
+  const [geminiApiKey, setGeminiApiKey] = useState<string | null>(null);
   const [consent, setConsent] = useState<ConsentPreferences>(DEFAULT_CONSENT);
   const [gameState, setGameState] = useState<GameState>(DEFAULT_GAME_STATE);
   const [activeQuiz, setActiveQuiz] = useState<FunQuiz>(FUN_QUIZZES[0]);
@@ -53,12 +54,14 @@ export default function App() {
   });
 
   const refreshVaultState = useCallback(async () => {
-    const [storedConsent, storedProfile, storedGame, info] = await Promise.all([
-      LocalVault.loadConsent(),
-      LocalVault.loadProfile(),
-      LocalVault.loadGameState(),
-      LocalVault.getStorageInfo(),
-    ]);
+    const [storedConsent, storedProfile, storedGame, storedKey, info] =
+      await Promise.all([
+        LocalVault.loadConsent(),
+        LocalVault.loadProfile(),
+        LocalVault.loadGameState(),
+        LocalVault.loadGeminiApiKey(),
+        LocalVault.getStorageInfo(),
+      ]);
     if (storedConsent) {
       setConsent(storedConsent);
     }
@@ -68,6 +71,9 @@ export default function App() {
     if (storedGame) {
       setGameState(storedGame);
       SoundFX.setMuted(!storedGame.soundEnabled);
+    }
+    if (storedKey) {
+      setGeminiApiKey(storedKey);
     }
     setStorageInfo(info);
   }, []);
@@ -82,6 +88,12 @@ export default function App() {
       await LocalVault.saveGameState(next);
       setStorageInfo(await LocalVault.getStorageInfo());
     }
+  };
+
+  const handleSaveApiKey = async (key: string) => {
+    const trimmed = key.trim();
+    await LocalVault.saveGeminiApiKey(trimmed);
+    setGeminiApiKey(trimmed.length > 0 ? trimmed : null);
   };
 
   const handleToggleSound = async () => {
@@ -112,12 +124,26 @@ export default function App() {
     selectedEmotions: string[],
   ) => {
     const { nextState, seedsAwarded } = applyQuizCompletion(gameState, quiz);
-    const compiled = compileQuizProfile(
+    let compiled = compileQuizProfile(
       quiz,
       answers,
       selectedEmotions,
       seedsAwarded,
     );
+
+    if (geminiApiKey) {
+      try {
+        const aiTip = await generateManteeReflection(
+          geminiApiKey,
+          compiled,
+          nextState,
+        );
+        compiled = { ...compiled, manteeTip: `Mantee says: ${aiTip}` };
+      } catch {
+        // Keep built-in Mantee tip on offline/API error
+      }
+    }
+
     setActiveProfile(compiled);
 
     if (consent.storeLocally) {
@@ -145,6 +171,7 @@ export default function App() {
   const handleDeleteAllData = async () => {
     await LocalVault.deleteAllData();
     setActiveProfile(null);
+    setGeminiApiKey(null);
     setGameState(DEFAULT_GAME_STATE);
     SoundFX.setMuted(false);
     setConsent({
@@ -165,18 +192,30 @@ export default function App() {
         {route === 'home' ? (
           <HomeScreen
             gameState={gameState}
+            hasGeminiKey={Boolean(geminiApiKey)}
             onToggleSound={handleToggleSound}
             onDailyCheckIn={handleDailyCheckIn}
             onStartQuiz={handleStartQuiz}
             onOpenRewards={() => setRoute('rewards')}
             onOpenGovernance={() => setRoute('governance')}
-            onOpenManteeTalk={() => setShowManteeTalk(true)}
+            onOpenManteeTalk={() => setRoute('mantee')}
+          />
+        ) : null}
+
+        {route === 'mantee' ? (
+          <ManteeChatScreen
+            apiKey={geminiApiKey}
+            gameState={gameState}
+            onSaveApiKey={handleSaveApiKey}
+            onBack={() => setRoute('home')}
           />
         ) : null}
 
         {route === 'quiz' ? (
           <QuizScreen
             quiz={activeQuiz}
+            apiKey={geminiApiKey}
+            gameState={gameState}
             onCancel={() => setRoute('home')}
             onComplete={handleCompleteQuiz}
           />
@@ -203,16 +242,12 @@ export default function App() {
             consent={consent}
             profile={activeProfile}
             storageInfo={storageInfo}
+            hasGeminiKey={Boolean(geminiApiKey)}
             onUpdateConsent={handleUpdateConsent}
             onDeleteAllData={handleDeleteAllData}
             onBack={() => setRoute('home')}
           />
         ) : null}
-
-        <ManteeTalkModal
-          visible={showManteeTalk}
-          onClose={() => setShowManteeTalk(false)}
-        />
 
         {showSplash ? (
           <SplashScreen onFinish={() => setShowSplash(false)} />

@@ -21,6 +21,7 @@ interface GovernanceScreenProps {
   consent: ConsentPreferences;
   profile: MentalHealthProfile | null;
   storageInfo: StorageInfo;
+  hasGeminiKey: boolean;
   onUpdateConsent: (next: Partial<ConsentPreferences>) => void;
   onDeleteAllData: () => Promise<void>;
   onBack: () => void;
@@ -30,6 +31,7 @@ export function GovernanceScreen({
   consent,
   profile,
   storageInfo,
+  hasGeminiKey,
   onUpdateConsent,
   onDeleteAllData,
   onBack,
@@ -72,6 +74,9 @@ export function GovernanceScreen({
               : 'No Profile Stored on Device'}
           </Text>
           <Text style={styles.vaultMeta}>Engine: {storageInfo.storageEngine}</Text>
+          <Text style={styles.vaultMeta}>
+            Gemini BYOK Key: {hasGeminiKey ? 'Stored on phone only' : 'Not set'}
+          </Text>
           {storageInfo.lastUpdatedIso ? (
             <Text style={styles.vaultMeta}>
               Last updated: {storageInfo.lastUpdatedIso}

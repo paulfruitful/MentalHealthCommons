@@ -13,6 +13,8 @@ interface NativeLocalVault {
   loadConsent(): Promise<string | null>;
   saveGameState(gameStateJson: string): Promise<string>;
   loadGameState(): Promise<string | null>;
+  saveGeminiApiKey(apiKey: string): Promise<boolean>;
+  loadGeminiApiKey(): Promise<string | null>;
   deleteAllData(): Promise<boolean>;
   getStorageInfo(): Promise<StorageInfo>;
 }
@@ -23,6 +25,7 @@ const nativeVault: NativeLocalVault | undefined =
 let memoryProfileJson: string | null = null;
 let memoryConsentJson: string | null = null;
 let memoryGameJson: string | null = null;
+let memoryApiKey: string | null = null;
 let memoryUpdatedAt: string | null = null;
 
 export const LocalVault = {
@@ -98,6 +101,22 @@ export const LocalVault = {
     }
   },
 
+  async saveGeminiApiKey(apiKey: string): Promise<boolean> {
+    const trimmed = apiKey.trim();
+    if (nativeVault) {
+      return nativeVault.saveGeminiApiKey(trimmed);
+    }
+    memoryApiKey = trimmed.length > 0 ? trimmed : null;
+    return true;
+  },
+
+  async loadGeminiApiKey(): Promise<string | null> {
+    if (nativeVault) {
+      return nativeVault.loadGeminiApiKey();
+    }
+    return memoryApiKey;
+  },
+
   async deleteAllData(): Promise<boolean> {
     if (nativeVault) {
       return nativeVault.deleteAllData();
@@ -105,6 +124,7 @@ export const LocalVault = {
     memoryProfileJson = null;
     memoryConsentJson = null;
     memoryGameJson = null;
+    memoryApiKey = null;
     memoryUpdatedAt = null;
     return true;
   },

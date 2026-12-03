@@ -10,6 +10,7 @@ import {
   buildAnonymizedCommonsPayload,
   compileQuizProfile,
 } from '../src/utils/profileEngine';
+import { parseDynamicQuestions } from '../src/services/geminiAgent';
 
 describe('compileQuizProfile', () => {
   it('compiles a Thriving profile when all scores are 0', () => {
@@ -96,5 +97,21 @@ describe('gamification engine', () => {
     const secondRun = applyQuizCompletion(firstRun.nextState, FUN_QUIZZES[0]);
     expect(secondRun.seedsAwarded).toBe(30);
     expect(secondRun.nextState.totalQuizzesCompleted).toBe(2);
+  });
+});
+
+describe('geminiAgent parser', () => {
+  it('parses valid dynamic Gemini quiz JSON and strips markdown fences', () => {
+    const sample =
+      '```json\n{"questions":[{"prompt":"Q1?","options":[{"emoji":"☀️","label":"Great","score":0},{"emoji":"🙂","label":"Okay","score":1},{"emoji":"😕","label":"Low","score":2},{"emoji":"🌧️","label":"Heavy","score":3}]},{"prompt":"Q2?","options":[{"emoji":"☀️","label":"Great","score":0},{"emoji":"🙂","label":"Okay","score":1},{"emoji":"😕","label":"Low","score":2},{"emoji":"🌧️","label":"Heavy","score":3}]},{"prompt":"Q3?","options":[{"emoji":"☀️","label":"Great","score":0},{"emoji":"🙂","label":"Okay","score":1},{"emoji":"😕","label":"Low","score":2},{"emoji":"🌧️","label":"Heavy","score":3}]}]}\n```';
+    const parsed = parseDynamicQuestions(sample, 'energy-battery');
+    expect(parsed).not.toBeNull();
+    expect(parsed).toHaveLength(3);
+    expect(parsed?.[0].prompt).toBe('Q1?');
+    expect(parsed?.[0].options[3].score).toBe(3);
+  });
+
+  it('returns null for malformed JSON', () => {
+    expect(parseDynamicQuestions('not json', 'test')).toBeNull();
   });
 });

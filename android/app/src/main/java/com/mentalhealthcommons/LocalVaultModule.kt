@@ -24,6 +24,7 @@ class LocalVaultModule(reactContext: ReactApplicationContext) :
         private const val KEY_PROFILE = "participant_profile_json"
         private const val KEY_CONSENT = "participant_consent_json"
         private const val KEY_GAME_STATE = "participant_game_state_json"
+        private const val KEY_GEMINI_API_KEY = "participant_gemini_api_key"
         private const val KEY_UPDATED_AT = "vault_updated_at_iso"
     }
 
@@ -114,6 +115,34 @@ class LocalVaultModule(reactContext: ReactApplicationContext) :
     fun loadGameState(promise: Promise) {
         try {
             promise.resolve(prefs().getString(KEY_GAME_STATE, null))
+        } catch (e: Exception) {
+            promise.reject("VAULT_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun saveGeminiApiKey(apiKey: String, promise: Promise) {
+        try {
+            val trimmed = apiKey.trim()
+            val committed = if (trimmed.isEmpty()) {
+                prefs().edit().remove(KEY_GEMINI_API_KEY).commit()
+            } else {
+                prefs().edit().putString(KEY_GEMINI_API_KEY, trimmed).commit()
+            }
+            if (committed) {
+                promise.resolve(true)
+            } else {
+                promise.reject("VAULT_WRITE_FAILED", "Unable to store API key.")
+            }
+        } catch (e: Exception) {
+            promise.reject("VAULT_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun loadGeminiApiKey(promise: Promise) {
+        try {
+            promise.resolve(prefs().getString(KEY_GEMINI_API_KEY, null))
         } catch (e: Exception) {
             promise.reject("VAULT_ERROR", e.message, e)
         }

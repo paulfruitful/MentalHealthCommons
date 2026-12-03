@@ -99,3 +99,11 @@ export interface StorageInfo {
   lastUpdatedIso: string | null;
   storageEngine: string;
 }
+
+export interface ManteeChatMessage {
+  id: string;
+  role: 'user' | 'mantee';
+  text: string;
+  timestampIso: string;
+}
+

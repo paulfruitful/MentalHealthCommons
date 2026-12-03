@@ -22,6 +22,7 @@ import {
 
 interface HomeScreenProps {
   gameState: GameState;
+  hasGeminiKey: boolean;
   onToggleSound: () => void;
   onDailyCheckIn: (mood: DailyMoodOption, feelingTag: string) => void;
   onStartQuiz: (quiz: FunQuiz) => void;
@@ -32,6 +33,7 @@ interface HomeScreenProps {
 
 export function HomeScreen({
   gameState,
+  hasGeminiKey,
   onToggleSound,
   onDailyCheckIn,
   onStartQuiz,
@@ -131,7 +133,9 @@ export function HomeScreen({
             accessibilityRole="button">
             <Text style={styles.talkSoonText}>💬 Talk to Mantee</Text>
             <View style={styles.soonTag}>
-              <Text style={styles.soonTagText}>COMING SOON</Text>
+              <Text style={styles.soonTagText}>
+                {hasGeminiKey ? 'GEMINI LIVE' : 'ADD KEY'}
+              </Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -209,7 +213,9 @@ export function HomeScreen({
         {/* Fun Mini-Quizzes */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Fun Quests</Text>
-          <Text style={styles.sectionHint}>20 sec each</Text>
+          <Text style={styles.sectionHint}>
+            {hasGeminiKey ? '✨ Dynamic AI' : '20 sec each'}
+          </Text>
         </View>
 
         <View style={styles.quizGrid}>
