@@ -124,3 +124,43 @@ jobs:
           name: MentalHealthCommons-ios-app
           path: ios/build/Build/Products/Release-iphonesimulator/MentalHealthCommons.app
 
+  release:
+    name: Create GitHub Release
+    needs: [build-android, build-ios]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: MentalHealthCommons-android-apk
+          path: release-assets/android
+
+      - name: Download iOS App
+        uses: actions/download-artifact@v4
+        with:
+          name: MentalHealthCommons-ios-app
+          path: release-assets/ios/MentalHealthCommons.app
+
+      - name: Package release assets
+        run: |
+          mkdir -p release-files
+          cp release-assets/android/*.apk release-files/MentalHealthCommons-android.apk
+          (cd release-assets/ios && zip -r ../../release-files/MentalHealthCommons-ios-simulator.zip MentalHealthCommons.app)
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" \
+            release-files/MentalHealthCommons-android.apk \
+            release-files/MentalHealthCommons-ios-simulator.zip \
+            --title "MentalHealthCommons $TAG" \
+            --generate-notes \
+            --target "${{ github.sha }}"
+
